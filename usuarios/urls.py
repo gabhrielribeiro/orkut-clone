@@ -1,0 +1,40 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.login_view, name='login'),
+    path('cadastro/', views.cadastro,   name='cadastro'),
+    path('jogar/', views.jogar, name='jogar'),
+    path('perfil/<int:id>/', views.perfil,   name='perfil'),
+    path('perfil/<int:id>/fotos/', views.fotos, name='fotos'),
+    path('fotos/<int:id>/excluir/', views.excluir_foto, name='excluir_foto'),
+    path('configuracoes/', views.configuracoes, name='configuracoes'),
+    path('visitantes/', views.visitantes, name='visitantes'),
+    path('perfil/<int:id>/depoimentos/', views.depoimentos, name='depoimentos'),
+    path('perfil/<int:id>/depoimentos/enviar/', views.enviar_depoimento, name='enviar_depoimento'),
+    path('depoimentos/<int:id>/<str:acao>/', views.moderar_depoimento, name='moderar_depoimento'),
+    path('amigos/', views.amigos, name='amigos'),
+    path('busca/', views.buscar, name='buscar'),
+    path('api/usuarios/<int:id>/comunidades/', views.comunidades_usuario_json, name='comunidades_usuario_json'),
+    path('notificacoes/', views.notificacoes, name='notificacoes'),
+    path('api/notificacoes/', views.notificacoes_json, name='notificacoes_json'),
+    path('mensagens/', views.mensagens, name='mensagens'),
+    path('mensagens/<int:id>/', views.chat, name='chat'),
+    path('mensagens/<int:id>/enviar/', views.enviar_mensagem_privada, name='enviar_mensagem_privada'),
+    path('mensagens/<int:id>/atualizar/', views.atualizar_chat, name='atualizar_chat'),
+    path('comunidades/', views.comunidades, name='comunidades'),
+    path('comunidades/<int:id>/', views.comunidade_detalhe, name='comunidade_detalhe'),
+    path('comunidades/<int:id>/participar/', views.participar_comunidade, name='participar_comunidade'),
+    path('comunidades/<int:id>/sair/', views.sair_comunidade, name='sair_comunidade'),
+    path('comunidades/<int:id>/postagens/criar/', views.criar_postagem_comunidade, name='criar_postagem_comunidade'),
+    path('postagens/<int:id>/responder/', views.responder_postagem_comunidade, name='responder_postagem_comunidade'),
+    path('perfil/<int:id>/recados/', views.recados, name='recados'),
+    path('perfil/<int:id>/recados/enviar/', views.enviar_recado, name='enviar_recado'),
+    path('recados/<int:id>/excluir/', views.excluir_recado, name='excluir_recado'),
+    path('perfil/<int:id>/amizade/enviar/', views.enviar_solicitacao_amizade, name='enviar_solicitacao_amizade'),
+    path('amizade/<int:id>/<str:resposta>/', views.responder_solicitacao_amizade, name='responder_solicitacao_amizade'),
+    path('amizade/<int:id>/cancelar/', views.cancelar_solicitacao_amizade, name='cancelar_solicitacao_amizade'),
+    path('amizade/<int:id>/remover/', views.remover_amizade, name='remover_amizade'),
+    path('logout/', views.logout_view, name='logout')
+
+]

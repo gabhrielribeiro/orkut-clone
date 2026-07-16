@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block 'head' %}<title>{{ comunidade.nome }} - Comunidade</title>{% endblock 'head' %}
+{% block 'body' %}
+<body class="perfil">
+  <header class="header">
+    <nav class="menu"><img src="{% static 'img/orkut-logo-nome.png' %}" alt="Orkut"><ul class="menu-opcoes"><li><a href="{% url 'perfil' request.user.id %}">Início</a></li><li><a href="{% url 'recados' request.user.id %}">Página de Recados</a></li><li><a href="{% url 'amigos' %}">Amigos</a></li><li><a class="menu-ativo" href="{% url 'comunidades' %}">Comunidade</a></li></ul></nav>
+    <div class="header-infos"><span class="header-email">{{ request.user.username }}</span><a href="{% url 'logout' %}" class="header-sair">Sair</a></div>
+  </header>
+  <main class="estrutura">
+    <aside class="dados"><img src="{% if usuario.perfil.foto_perfil %}{{ usuario.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt=""><p class="dados-nome">{{ usuario.username }}</p><p class="dados-infos">{{ usuario.perfil.cidade|default:'Brasil' }}, Brasil</p><ul class="dados-lista"><li><a href="{% url 'perfil' usuario.id %}">perfil</a></li><li><a href="{% url 'recados' usuario.id %}">recados</a></li><li><a href="{% url 'fotos' usuario.id %}">fotos</a></li><li><a href="{% url 'depoimentos' usuario.id %}">depoimentos</a></li><li><a href="{% url 'visitantes' %}">visitantes</a></li><li><a href="{% url 'mensagens' %}">mensagens</a></li><li><a class="config-ativo" href="{% url 'comunidades' %}">comunidades</a></li><li><a href="{% url 'configuracoes' %}">configurações</a></li></ul></aside>
+    <section class="descricao comunidade-detalhe">
+      <a class="voltar-comunidades" href="{% url 'comunidades' %}">← Todas as comunidades</a>
+      <h1 class="descricao-titulo">{{ comunidade.nome }}</h1>
+      <p class="comunidade-descricao">{{ comunidade.descricao|default:'Esta comunidade ainda não possui uma descrição.' }}</p>
+      <p class="comunidade-meta">Criada por <a href="{% url 'perfil' comunidade.criador.id %}">{{ comunidade.criador.username }}</a> · {{ membros|length }} membro{{ membros|length|pluralize }}</p>
+      {% if participante %}
+        <form method="post" action="{% url 'sair_comunidade' comunidade.id %}">{% csrf_token %}<button class="acao-comunidade">Sair da comunidade</button></form>
+        <form class="postagem-form" method="post" enctype="multipart/form-data" action="{% url 'criar_postagem_comunidade' comunidade.id %}">
+          {% csrf_token %}<h2>Novo tópico</h2><input name="titulo" maxlength="100" placeholder="Título da postagem" required><textarea name="mensagem" maxlength="1000" placeholder="Escreva sua mensagem..." required></textarea><label class="postagem-imagem">Adicionar imagem <input type="file" name="imagem" accept="image/*"></label><button type="submit">Publicar</button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'participar_comunidade' comunidade.id %}">{% csrf_token %}<button class="acao-comunidade">Participar da comunidade</button></form><p class="aviso-postagem">Participe desta comunidade para criar uma postagem.</p>
+      {% endif %}
+      <section class="postagens-comunidade"><h2>Fórum da comunidade</h2>
+        {% for postagem in postagens %}
+          <article class="postagem-item"><a href="{% url 'perfil' postagem.autor.id %}"><img src="{% if postagem.autor.perfil.foto_perfil %}{{ postagem.autor.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="{{ postagem.autor.username }}"></a><div><h3>{{ postagem.titulo }}</h3><p class="postagem-autor"><a href="{% url 'perfil' postagem.autor.id %}">{{ postagem.autor.username }}</a> · {{ postagem.criada_em|date:"d/m/Y H:i" }}</p><p>{{ postagem.mensagem|linebreaksbr }}</p>{% if postagem.imagem %}<img class="postagem-imagem-enviada" src="{{ postagem.imagem.url }}" alt="Imagem da postagem: {{ postagem.titulo }}">{% endif %}{% if participante %}<form class="resposta-form" method="post" action="{% url 'responder_postagem_comunidade' postagem.id %}">{% csrf_token %}<input name="mensagem" maxlength="1000" placeholder="Responder a esta postagem" required><button type="submit">Responder</button></form>{% endif %}<div class="respostas-lista">{% for resposta in postagem.respostas.all %}<article class="resposta-item"><a href="{% url 'perfil' resposta.autor.id %}">{{ resposta.autor.username }}</a><span>· {{ resposta.criada_em|date:"d/m/Y H:i" }}</span><p>{{ resposta.mensagem|linebreaksbr }}</p></article>{% endfor %}</div></div></article>
+        {% empty %}<p class="amigos-vazio">Ainda não há postagens. Crie o primeiro tópico!</p>{% endfor %}
+      </section>
+    </section>
+    <aside class="amigos-comunidades"><article class="membros-comunidade"><h2>Membros <span>({{ membros|length }})</span></h2><ul>{% for membro in membros %}<li><a href="{% url 'perfil' membro.usuario.id %}"><img src="{% if membro.usuario.perfil.foto_perfil %}{{ membro.usuario.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="{{ membro.usuario.username }}"><span>{{ membro.usuario.username }}</span></a></li>{% endfor %}</ul></article><article class="comunidades"><h2>Minhas comunidades <span>({{ minhas_comunidades|length }})</span></h2><ul>{% for item in minhas_comunidades %}<li><a href="{% url 'comunidade_detalhe' item.id %}"><span>{{ item.nome }}</span></a></li>{% empty %}<li class="amigos-vazio">Você ainda não participa de comunidades.</li>{% endfor %}</ul></article></aside>
+  </main>
+</body>
+{% endblock 'body' %}

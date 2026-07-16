@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}<title>Amigos - Clone Orkut</title>{% endblock 'head' %}
+
+{% block 'body' %}
+<body class="perfil">
+  <header class="header">
+    <nav class="menu"><img src="{% static 'img/orkut-logo-nome.png' %}" alt="Orkut"><ul class="menu-opcoes"><li><a href="{% url 'perfil' request.user.id %}">Início</a></li><li><a href="{% url 'recados' request.user.id %}">Página de Recados</a></li><li><a class="menu-ativo" href="{% url 'amigos' %}">Amigos</a></li><li><a href="{% url 'comunidades' %}">Comunidade</a></li></ul></nav>
+    <nav class="menu-mobile"><div class="menu-hamburguer"><input type="checkbox" id="toggle"><label data-menu-botao class="checkbox" for="toggle"><div class="trace"></div><div class="trace"></div><div class="trace"></div></label></div><img class="logo-icon" src="{% static 'img/orkut-logo-nome.png' %}" alt="Orkut"></nav>
+    <div class="header-infos"><span class="header-email">{{ request.user.username }}</span><a href="{% url 'logout' %}" class="header-sair">Sair</a><form class="pesquisa" method="get" action="{% url 'buscar' %}"><input type="search" name="q" placeholder="Procurar amigos e comunidades..."><button>⌕</button></form></div>
+  </header>
+
+  <main class="estrutura">
+    <aside class="dados">
+      <img src="{% if usuario.perfil.foto_perfil %}{{ usuario.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="Foto de {{ usuario.username }}">
+      <p class="dados-nome">{{ usuario.username }}</p><p class="dados-infos">{{ usuario.perfil.cidade|default:'Brasil' }}, Brasil</p>
+      <ul class="dados-lista"><li><a href="{% url 'perfil' usuario.id %}">perfil</a></li><li><a href="{% url 'recados' usuario.id %}">recados</a></li><li><a href="">fotos</a></li><li><a href="">vídeos</a></li><li><a href="">depoimentos</a></li><li><a href="{% url 'configuracoes' %}">configurações</a></li></ul>
+    </aside>
+
+    <section class="descricao amigos-pagina">
+      <h1 class="descricao-titulo">Amigos <span>({{ total_amigos }})</span></h1>
+      <form class="amigos-busca" method="get"><input type="hidden" name="filtro" value="{{ filtro }}"><input type="search" name="busca" value="{{ busca }}" placeholder="Buscar amigos por nome ou cidade"><button type="submit">Buscar</button></form>
+      <nav class="amigos-filtros">
+        <a class="{% if filtro == 'todos' %}ativo{% endif %}" href="{% url 'amigos' %}?filtro=todos{% if busca %}&busca={{ busca|urlencode }}{% endif %}">Todos os amigos</a>
+        <a class="{% if filtro == 'encontrar' %}ativo{% endif %}" href="{% url 'amigos' %}?filtro=encontrar">Encontrar amigos</a>
+        <a class="{% if filtro == 'pendentes' %}ativo{% endif %}" href="{% url 'amigos' %}?filtro=pendentes">Solicitações pendentes <span>({{ total_pendentes }})</span></a>
+        <a class="{% if filtro == 'enviados' %}ativo{% endif %}" href="{% url 'amigos' %}?filtro=enviados">Convites enviados <span>({{ total_enviados }})</span></a>
+      </nav>
+
+      <div class="amigos-grade">
+        {% for item in amigos_pagina %}
+        <article class="amigo-card {% if filtro == 'encontrar' %}sugestao-card{% endif %}">
+          <a href="{% url 'perfil' item.usuario.id %}"><img src="{% if item.usuario.perfil.foto_perfil %}{{ item.usuario.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="{{ item.usuario.username }}"></a>
+          <div class="amigo-conteudo"><h2><a href="{% url 'perfil' item.usuario.id %}">{{ item.usuario.username }}</a></h2>
+          <p>{{ item.usuario.perfil.cidade|default:'Brasil' }}</p><div class="amigo-acoes">
+            <a href="{% url 'perfil' item.usuario.id %}">Ver perfil</a>
+            {% if filtro == 'encontrar' %}<form method="post" action="{% url 'enviar_solicitacao_amizade' item.usuario.id %}">{% csrf_token %}<button class="botao-adicionar-amigo" type="submit">Adicionar</button></form>{% endif %}
+            {% if filtro == 'todos' %}<a href="{% url 'chat' item.usuario.id %}">Enviar mensagem</a>{% endif %}
+            {% if filtro == 'todos' %}<form method="post" action="{% url 'remover_amizade' item.amizade.id %}">{% csrf_token %}<button type="submit">Remover amizade</button></form>{% endif %}
+            {% if filtro == 'pendentes' %}<form method="post" action="{% url 'responder_solicitacao_amizade' item.amizade.id 'aceitar' %}">{% csrf_token %}<button type="submit">Aceitar</button></form>{% endif %}
+            {% if filtro == 'enviados' %}<form method="post" action="{% url 'cancelar_solicitacao_amizade' item.amizade.id %}">{% csrf_token %}<button type="submit">Cancelar convite</button></form>{% endif %}
+          </div></div>
+        </article>
+        {% empty %}<p class="amigos-vazio amigos-vazio-pagina">{% if filtro == 'encontrar' %}Não há novos usuários para sugerir no momento.{% else %}Nenhum amigo encontrado nesta lista.{% endif %}</p>{% endfor %}
+      </div>
+      {% if amigos_pagina.has_other_pages %}<nav class="paginacao">{% if amigos_pagina.has_previous %}<a href="?filtro={{ filtro }}&busca={{ busca|urlencode }}&pagina={{ amigos_pagina.previous_page_number }}">← Anterior</a>{% endif %}<span>Página {{ amigos_pagina.number }} de {{ amigos_pagina.paginator.num_pages }}</span>{% if amigos_pagina.has_next %}<a href="?filtro={{ filtro }}&busca={{ busca|urlencode }}&pagina={{ amigos_pagina.next_page_number }}">Próxima →</a>{% endif %}</nav>{% endif %}
+    </section>
+
+    <aside class="amigos-comunidades">
+      <article class="amigos"><h2>Amigos <span>({{ total_amigos }})</span></h2><ul>{% for amigo in amigos|slice:':6' %}<li><a href="{% url 'perfil' amigo.id %}"><img src="{% if amigo.perfil.foto_perfil %}{{ amigo.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="{{ amigo.username }}"></a><span>{{ amigo.username }}</span></li>{% empty %}<li class="amigos-vazio">Ainda não há amigos.</li>{% endfor %}</ul></article>
+      <article class="comunidades"><h2>Comunidades <span>(128)</span></h2><ul><li><span>Eu odeio acordar cedo</span></li><li><span>Eu abro a geladeira para pensar</span></li><li><span>Deus disse, desce e arrasa!</span></li><li><span>Sou legal, não estou te dando mole</span></li><li><span>Eu AMO jogos de tabuleiro</span></li><li><span>Eu tocava campainha e corria</span></li></ul></article>
+    </aside>
+  </main>
+</body>
+{% endblock 'body' %}

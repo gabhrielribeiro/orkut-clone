@@ -1,0 +1,132 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     
+    <link rel="stylesheet" type="text/css" href="{% static 'css/style.css' %}?v=20260713-colheita-feliz-v33" />
+    {% block 'head' %}
+    <title>Document</title>
+    {% endblock 'head' %}
+</head>
+
+{% block 'body'%}
+<body>
+  
+
+    
+</body>
+{% endblock 'body'%}
+{% if request.user.is_authenticated %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const infosCabecalho = document.querySelector('.header-infos');
+    const menuOpcoes = document.querySelector('.menu-opcoes');
+    if (menuOpcoes && !menuOpcoes.querySelector('[data-menu-jogar]')) {
+      const itemJogar = document.createElement('li');
+      const linkJogar = document.createElement('a');
+      linkJogar.href = '{% url 'jogar' %}';
+      linkJogar.textContent = 'Jogar';
+      linkJogar.setAttribute('data-menu-jogar', '');
+      itemJogar.appendChild(linkJogar);
+      menuOpcoes.appendChild(itemJogar);
+    }
+    if (infosCabecalho && !infosCabecalho.querySelector('.pesquisa')) {
+      const busca = document.createElement('form');
+      busca.className = 'pesquisa';
+      busca.method = 'get';
+      busca.action = '{% url 'buscar' %}';
+      busca.innerHTML = '<input type="search" name="q" placeholder="Procurar amigos e comunidades..." aria-label="Buscar"><button type="submit">⌕</button>';
+      infosCabecalho.appendChild(busca);
+    }
+    if (infosCabecalho && !infosCabecalho.querySelector('.header-email')) {
+      const nomeUsuario = document.createElement('span');
+      nomeUsuario.className = 'header-email';
+      nomeUsuario.textContent = '{{ request.user.username|escapejs }}';
+      infosCabecalho.prepend(nomeUsuario);
+    }
+    if (infosCabecalho && !infosCabecalho.querySelector('.link-notificacoes')) {
+      const linkNotificacoes = document.createElement('a');
+      linkNotificacoes.className = 'link-notificacoes';
+      linkNotificacoes.href = '{% url 'notificacoes' %}';
+      linkNotificacoes.innerHTML = '🔔<span></span>';
+      linkNotificacoes.setAttribute('aria-label', 'Notificações');
+      linkNotificacoes.title = 'Notificações';
+      infosCabecalho.insertBefore(linkNotificacoes, infosCabecalho.querySelector('.header-email'));
+      function atualizarNotificacoes() {
+        fetch('{% url 'notificacoes_json' %}').then(function (r) { return r.ok ? r.json() : null; }).then(function (dados) {
+          if (!dados) return;
+          linkNotificacoes.querySelector('span').textContent = dados.quantidade || '';
+        }).catch(function () {});
+      }
+      atualizarNotificacoes(); setInterval(atualizarNotificacoes, 10000);
+    }
+
+    {% if comunidade.imagem %}
+      const tituloComunidade = document.querySelector('.comunidade-detalhe .descricao-titulo');
+      if (tituloComunidade && !document.querySelector('.comunidade-capa')) {
+        const capa = document.createElement('img');
+        capa.className = 'comunidade-capa';
+        capa.src = '{{ comunidade.imagem.url }}';
+        capa.alt = '{{ comunidade.nome|escapejs }}';
+        tituloComunidade.before(capa);
+      }
+    {% endif %}
+
+    const menu = document.querySelector('.dados-lista');
+    if (!menu) return;
+    {% if request.user == usuario %}
+      menu.innerHTML = `
+        <li><a href="{% url 'perfil' request.user.id %}">perfil</a></li>
+        <li><a href="{% url 'recados' request.user.id %}">recados</a></li>
+        <li><a href="{% url 'fotos' request.user.id %}">fotos</a></li>
+        <li><a href="{% url 'visitantes' %}">visitantes</a></li>
+        <li><a href="{% url 'depoimentos' request.user.id %}">depoimentos</a></li>
+        <li><a href="{% url 'mensagens' %}">mensagens</a></li>
+        <li><a href="{% url 'comunidades' %}">comunidades</a></li>
+        <li><a href="{% url 'configuracoes' %}">configurações</a></li>`;
+    {% else %}
+      menu.innerHTML = `
+        <li><a href="{% url 'perfil' usuario.id %}">perfil</a></li>
+        <li><a href="{% url 'recados' usuario.id %}">recados</a></li>
+        <li><a href="{% url 'fotos' usuario.id %}">fotos</a></li>
+        <li><a href="{% url 'depoimentos' usuario.id %}">depoimentos</a></li>
+        <li><a href="{% url 'comunidades' %}">comunidades</a></li>`;
+    {% endif %}
+
+    const caixasComunidades = document.querySelectorAll('aside.amigos-comunidades .comunidades');
+    if (caixasComunidades.length) {
+      fetch('{% url 'comunidades_usuario_json' usuario.id %}')
+        .then(function (resposta) { return resposta.ok ? resposta.json() : null; })
+        .then(function (dados) {
+          if (!dados) return;
+          caixasComunidades.forEach(function (caixa) {
+            caixa.replaceChildren();
+            const titulo = document.createElement('h2');
+            titulo.innerHTML = 'Comunidades <span>(' + dados.comunidades.length + ')</span>';
+            const lista = document.createElement('ul');
+            if (dados.comunidades.length) {
+              dados.comunidades.forEach(function (comunidade) {
+                const item = document.createElement('li');
+                const link = document.createElement('a');
+                link.href = '/comunidades/' + comunidade.id + '/';
+                link.title = comunidade.nome;
+                const nome = document.createElement('span');
+                nome.textContent = comunidade.nome;
+                link.appendChild(nome); item.appendChild(link); lista.appendChild(item);
+              });
+            } else {
+              const item = document.createElement('li');
+              item.className = 'amigos-vazio';
+              item.textContent = 'Ainda não participa de comunidades.';
+              lista.appendChild(item);
+            }
+            caixa.append(titulo, lista);
+          });
+        }).catch(function () {});
+    }
+  });
+</script>
+{% endif %}
+</html>

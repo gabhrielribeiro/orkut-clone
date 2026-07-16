@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}
+
+<title>Perfil - Clone Orkut</title>
+    
+{% endblock 'head' %}
+
+{% block 'body'%}
+<body class="perfil">
+  <header class="header">
+    <nav class="menu">
+      <img src="{% static 'img/orkut-logo-nome.png' %}" alt="">
+      <ul class="menu-opcoes">
+        <li><a href="{% url 'perfil' request.user.id %}">Início</a></li>
+        <li><a href="{% url 'recados' request.user.id %}">Página de Recados</a></li>
+        <li><a href="{% url 'amigos' %}">Amigos</a></li>
+        <li><a href="{% url 'comunidades' %}">Comunidade</a></li>
+      </ul>
+    </nav>
+
+    <nav class="menu-mobile">
+
+      <div class="menu-hamburguer">
+        <input type="checkbox" id="toggle">
+        <label data-menu-botao class="checkbox" for="toggle">
+          <div class="trace"> </div>
+          <div class="trace"> </div>
+          <div class="trace"> </div>
+        </label>
+      </div>
+
+      <img class="logo-icon" src="">
+      <ul data-menu-lista class="menu-mobile-opcoes">
+        <li><a href="{% url 'perfil' request.user.id %}"><img src="img/home.png" alt="">Início</a></li>
+        <li><a href="{% url 'recados' request.user.id %}"><img src="img/recados.png" alt="">Recados</a></li>
+        <li><a href="{% url 'amigos' %}"><img src="img/amigos.png" alt="">Amigos</a></li>
+        <li><a href="{% url 'comunidades' %}"><img src="img/comunidades.png" alt="">Comunidades</a></li>
+      </ul>
+    </nav>
+    <div class="header-infos">
+       <span class="header-email">{{ request.user.username }}</span>
+      <a href="{% url 'logout' %}" class="header-sair">Sair</a>
+      <form class="pesquisa" method="get" action="{% url 'buscar' %}">
+        <input type="search" name="q" placeholder="Procurar amigos e comunidades..." aria-label="Buscar">
+        <button type="submit">⌕</button>
+      </form>
+    </div>
+
+
+
+  </header>
+
+  <main class="estrutura">
+    <aside class="dados">
+      <img src=" {% if usuario.perfil.foto_perfil %}{{ usuario.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png'%}{% endif %}" alt="foto-perfil">
+      <p class="dados-nome">{{usuario.username}}</p>
+      {% if usuario.perfil.orientacao_sexual or usuario.perfil.relacionamento or usuario.perfil.cidade %}
+      <p class="dados-infos">
+        {% if usuario.perfil.orientacao_sexual %}{{ usuario.perfil.orientacao_sexual }}{% endif %}
+        {% if usuario.perfil.relacionamento %}{% if usuario.perfil.orientacao_sexual %}, {% endif %}{{ usuario.perfil.get_relacionamento_display }}{% endif %}
+        {% if usuario.perfil.cidade %}{% if usuario.perfil.orientacao_sexual or usuario.perfil.relacionamento %}, {% endif %}{{ usuario.perfil.cidade }}, Brasil{% endif %}
+      </p>
+      {% endif %}
+      <ul class="dados-lista">
+        <li><a href="{% url 'perfil' request.user.id %}"> <img src="img/perfil.png" alt=""> perfil</a></li>
+        {% if pode_ver_interacoes %}<li><a href="{% url 'recados' usuario.id %}"> <img src="img/recados.png" alt=""> recados</a></li>{% endif %}
+        <li><a href="{% url 'fotos' usuario.id %}"> <img src="img/fotos.png" alt=""> fotos</a></li>
+        {% if request.user == usuario %}<li><a href="{% url 'visitantes' %}">visitantes{% if visitas_nao_vistas %}<span class="contador-visitas">{{ visitas_nao_vistas }}</span>{% endif %}</a></li>{% endif %}
+        {% if pode_ver_interacoes %}<li><a href="{% url 'depoimentos' usuario.id %}"> <img src="img/depoimentos.png" alt=""> depoimentos</a></li>{% endif %}
+        {% if request.user == usuario %}
+          <li><a href="{% url 'mensagens' %}">mensagens</a></li>
+          <li><a href="{% url 'comunidades' %}">comunidades</a></li>
+          <li><a href="{% url 'configuracoes' %}">configurações</a></li>
+        {% endif %}
+
+      </ul>
+
+    </aside>
+    <section class="descricao">
+      <h1 class="descricao-titulo">{{usuario.username}}</h1>
+
+      {% if messages %}
+        {% for message in messages %}
+          <p class="mensagem-amizade">{{ message }}</p>
+        {% endfor %}
+      {% endif %}
+
+      {% if request.user != usuario %}
+        <div class="amizade-acoes">
+          {% if not amizade_atual %}
+            <form method="post" action="{% url 'enviar_solicitacao_amizade' usuario.id %}">
+              {% csrf_token %}<button type="submit">Adicionar amigo</button>
+            </form>
+          {% elif amizade_atual.status == 'P' and amizade_atual.destinatario == request.user %}
+            <form method="post" action="{% url 'responder_solicitacao_amizade' amizade_atual.id 'aceitar' %}">
+              {% csrf_token %}<button type="submit">Aceitar amizade</button>
+            </form>
+            <form method="post" action="{% url 'responder_solicitacao_amizade' amizade_atual.id 'recusar' %}">
+              {% csrf_token %}<button type="submit">Recusar</button>
+            </form>
+          {% elif amizade_atual.status == 'P' %}
+            <form method="post" action="{% url 'cancelar_solicitacao_amizade' amizade_atual.id %}">
+              {% csrf_token %}<button type="submit">Solicitação enviada (cancelar)</button>
+            </form>
+          {% elif amizade_atual.status == 'A' %}
+            <form method="post" action="{% url 'remover_amizade' amizade_atual.id %}">
+              {% csrf_token %}<button type="submit">Remover amizade</button>
+            </form>
+            <a class="botao-enviar-mensagem" href="{% url 'chat' usuario.id %}">Enviar mensagem</a>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <article class="descricao-listas">
+        <ul class="descrica-lista-1">
+          {% if pode_ver_interacoes %}<li><a href="{% url 'recados' usuario.id %}"><span class="lista-nomes">recados</span> <img src="img/recados.png" alt=""><span class="lista-numeros">{{ usuario.recados_recebidos.count }}</span></a></li>{% endif %}
+          <li><a href="{% url 'fotos' usuario.id %}"><span class="lista-nomes">fotos</span> <img src="img/fotos.png" alt=""><span class="lista-numeros">{{ usuario.fotos.count }}</span></a></li>
+          {% if pode_ver_interacoes %}<li><a href="{% url 'depoimentos' usuario.id %}"><span class="lista-nomes">depoimentos</span><span class="lista-numeros">{{ usuario.depoimentos_recebidos.count }}</span></a></li>{% endif %}
+          <li><a href="{% url 'amigos' %}"><span class="lista-nomes">amigos</span><span class="lista-numeros">{{ amigos|length }}</span></a></li>
+        </ul>
+        <ul class="descrica-lista-2">
+          <li><a href=""><span class="lista-nomes">confiavel</span>
+              <img src="img/confiavel-completo.png" alt=""></a></li>
+          <li><a href=""><span class="lista-nomes">legal</span>
+              <img src="img/legal-completo.png" alt=""></a></li>
+          <li><a href=""><span class="lista-nomes">sexy</span>
+              <img src="img/sexy-completo.png" alt=""></a></li>
+        </ul>
+      </article>
+
+      <article class="descricao-informacoes">
+        <h2>social</h2>
+        <hr>
+        <ul>
+          {% if usuario.perfil.relacionamento %}<li><p>relacionamento: <span>{{ usuario.perfil.get_relacionamento_display }}</span></p></li>{% endif %}
+          {% if usuario.perfil.data_nascimento %}<li><p>aniversário: <span>{{ usuario.perfil.data_nascimento|date:"j \d\e F" }}</span></p></li>{% endif %}
+          {% if usuario.perfil.idade %}<li><p>idade: <span>{{ usuario.perfil.idade }}</span></p></li>{% endif %}
+          {% if usuario.perfil.interesses %}<li><p>interesses: <span>{{ usuario.perfil.interesses }}</span></p></li>{% endif %}
+          {% if usuario.perfil.quem_sou_eu %}<li><p>quem sou eu: <span>{{ usuario.perfil.quem_sou_eu }}</span></p></li>{% endif %}
+          {% if usuario.perfil.filhos %}<li><p>filhos: <span>{{ usuario.perfil.get_filhos_display }}</span></p></li>{% endif %}
+          {% if usuario.perfil.etnia %}<li><p>etnia: <span>{{ usuario.perfil.etnia }}</span></p></li>{% endif %}
+          {% if usuario.perfil.humor %}<li><p>humor: <span>{{ usuario.perfil.humor }}</span></p></li>{% endif %}
+          {% if usuario.perfil.orientacao_sexual %}<li><p>orientação sexual: <span>{{ usuario.perfil.orientacao_sexual }}</span></p></li>{% endif %}
+          {% if usuario.perfil.estilo %}<li><p>estilo: <span>{{ usuario.perfil.estilo }}</span></p></li>{% endif %}
+          {% if usuario.perfil.fumo %}<li><p>fumo: <span>{{ usuario.perfil.get_fumo_display }}</span></p></li>{% endif %}
+          {% if usuario.perfil.bebo %}<li><p>bebo: <span>{{ usuario.perfil.get_bebo_display }}</span></p></li>{% endif %}
+          {% if usuario.perfil.animais %}<li><p>animais: <span>{{ usuario.perfil.animais }}</span></p></li>{% endif %}
+          {% if usuario.perfil.cidade %}<li><p>moro: <span>{{ usuario.perfil.cidade }}</span></p></li>{% endif %}
+          {% if usuario.perfil.cidade_natal %}<li><p>cidade natal: <span>{{ usuario.perfil.cidade_natal }}</span></p></li>{% endif %}
+          {% if usuario.perfil.pagina_web %}<li><p>página web: <span><a href="{{ usuario.perfil.pagina_web }}">{{ usuario.perfil.pagina_web }}</a></span></p></li>{% endif %}
+          {% if usuario.perfil.paixoes %}<li><p>paixões: <span>{{ usuario.perfil.paixoes }}</span></p></li>{% endif %}
+        </ul>
+      </article>
+
+
+    </section>
+
+    <aside class="amigos-comunidades">
+      {% if solicitacoes_recebidas %}
+      <article class="solicitacoes-amizade">
+        <h2>Solicitações de amizade ({{ solicitacoes_recebidas|length }})</h2>
+        <ul>
+          {% for solicitacao in solicitacoes_recebidas %}
+          <li>
+            <a href="{% url 'perfil' solicitacao.solicitante.id %}">{{ solicitacao.solicitante.username }}</a>
+            <form method="post" action="{% url 'responder_solicitacao_amizade' solicitacao.id 'aceitar' %}">{% csrf_token %}<button type="submit">Aceitar</button></form>
+            <form method="post" action="{% url 'responder_solicitacao_amizade' solicitacao.id 'recusar' %}">{% csrf_token %}<button type="submit">Recusar</button></form>
+          </li>
+          {% endfor %}
+        </ul>
+      </article>
+      {% endif %}
+      <article class="amigos">
+        <h2>Amigos <span>({{ amigos|length }})</span></h2>
+        <ul>
+          {% for amigo in amigos %}
+            <li>
+              <a href="{% url 'perfil' amigo.id %}">
+                <img src="{% if amigo.perfil.foto_perfil %}{{ amigo.perfil.foto_perfil.url }}{% else %}{% static 'img/avatar.png' %}{% endif %}" alt="{{ amigo.username }}">
+              </a>
+              <span>{{ amigo.username }}</span>
+            </li>
+          {% empty %}
+            <li class="amigos-vazio">Ainda não há amigos.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="comunidades">
+        <h2>Comunidades <span><a href="{% url 'comunidades' %}">({{ comunidades_usuario|length }})</a></span></h2>
+        <ul>
+          {% for comunidade in comunidades_usuario %}
+            <li><a href="{% url 'comunidade_detalhe' comunidade.id %}"><span>{{ comunidade.nome }}</span></a></li>
+          {% empty %}
+            <li class="amigos-vazio">Ainda não participa de comunidades.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </aside>
+  </main>
+
+  <script src="js/script.js"></script>
+</body>
+{% endblock 'body'%}

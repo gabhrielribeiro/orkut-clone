@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}<title>Colheita Feliz - Orkut</title>{% endblock 'head' %}
+
+{% block 'body' %}
+<body class="perfil fazenda-pagina">
+  <header class="header">
+    <nav class="menu">
+      <img src="{% static 'img/orkut-logo-nome.png' %}" alt="Orkut">
+      <ul class="menu-opcoes">
+        <li><a href="{% url 'perfil' request.user.id %}">Início</a></li>
+        <li><a href="{% url 'recados' request.user.id %}">Página de Recados</a></li>
+        <li><a href="{% url 'amigos' %}">Amigos</a></li>
+        <li><a href="{% url 'comunidades' %}">Comunidade</a></li>
+        <li><a class="menu-ativo" href="{% url 'jogar' %}" data-menu-jogar>Jogar</a></li>
+      </ul>
+    </nav>
+    <div class="header-infos"><a href="{% url 'logout' %}" class="header-sair">Sair</a></div>
+  </header>
+
+  <main class="fazenda-shell">
+    <section class="fazenda-topo">
+      <div class="fazenda-logo"><span>🌻</span><div><strong>Colheita Feliz</strong><small>A fazenda mais feliz do Orkut</small></div></div>
+      <div class="fazenda-status"><span>⭐ Nível <b id="nivel">1</b></span><span>🪙 <b id="moedas">120</b></span><span>⚡ <b id="energia">10</b>/10</span></div>
+    </section>
+
+    <section class="fazenda-jogo" aria-label="Sua fazenda">
+      <aside class="fazenda-painel">
+        <h1>Olá, {{ request.user.username }}!</h1>
+        <p>Plante, espere crescer e colha para ganhar moedas.</p>
+        <h2>Escolha uma semente</h2>
+        <div class="sementes" role="group" aria-label="Sementes">
+          <button class="semente selecionada" data-cultura="🌱" data-nome="Trigo" data-tempo="1">🌱 Trigo <small>5 🪙</small></button>
+          <button class="semente" data-cultura="🥕" data-nome="Cenoura" data-tempo="2">🥕 Cenoura <small>10 🪙</small></button>
+          <button class="semente" data-cultura="🌽" data-nome="Milho" data-tempo="3">🌽 Milho <small>15 🪙</small></button>
+        </div>
+        <button class="fazenda-ajuda" type="button" id="limpar-terreno">Limpar terreno</button>
+      </aside>
+
+      <section class="terreno">
+        <div class="lotes" id="lotes" aria-label="Canteiros da fazenda">
+          {% for lote in '123456789' %}<button class="lote vazio" type="button" aria-label="Canteiro vazio"><span>+</span></button>{% endfor %}
+        </div>
+        <p class="fazenda-dica" id="fazenda-dica">Selecione uma semente e clique em um canteiro vazio.</p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      let selecionada = { cultura: '🌱', nome: 'Trigo', tempo: 1 };
+      let moedas = 120;
+      const dica = document.getElementById('fazenda-dica');
+      const moedasEl = document.getElementById('moedas');
+      document.querySelectorAll('.semente').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+          document.querySelectorAll('.semente').forEach(function (item) { item.classList.remove('selecionada'); });
+          botao.classList.add('selecionada');
+          selecionada = { cultura: botao.dataset.cultura, nome: botao.dataset.nome, tempo: Number(botao.dataset.tempo) };
+          dica.textContent = selecionada.nome + ' selecionado(a). Clique em um canteiro vazio para plantar.';
+        });
+      });
+      document.querySelectorAll('.lote').forEach(function (lote) {
+        lote.addEventListener('click', function () {
+          if (lote.classList.contains('vazio')) {
+            lote.className = 'lote plantado'; lote.textContent = selecionada.cultura;
+            lote.dataset.valor = String(selecionada.tempo * 12);
+            dica.textContent = selecionada.nome + ' plantado! Clique novamente para colher.';
+          } else {
+            moedas += Number(lote.dataset.valor || 12);
+            moedasEl.textContent = moedas;
+            lote.className = 'lote vazio'; lote.innerHTML = '<span>+</span>';
+            dica.textContent = 'Colheita feita! Você ganhou moedas.';
+          }
+        });
+      });
+      document.getElementById('limpar-terreno').addEventListener('click', function () {
+        document.querySelectorAll('.lote').forEach(function (lote) { lote.className = 'lote vazio'; lote.innerHTML = '<span>+</span>'; });
+        dica.textContent = 'Terreno limpo. Escolha uma semente para recomeçar.';
+      });
+    });
+  </script>
+</body>
+{% endblock 'body' %}

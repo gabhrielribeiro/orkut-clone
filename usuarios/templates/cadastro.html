@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}
+
+<title>Clone Orkut</title>
+    
+{% endblock 'head' %}
+
+{% block 'body'%}
+<body class="login">
+  <div class="logo">
+    <img src="{% static 'img/orkut-logo-nome.png' %}" >
+    <p class="logo-texto">A melhor rede social de todos os tempos está de volta!</p>
+  </div>
+  <div class="container">
+    <div class="conteudo">
+      <div class="conteudo-titulo">
+        <p>Cadastre no <span class="fonte-estilizada">orkut</span>
+        </p>
+      </div>
+      {% if messages %}
+    {% for message in messages %}
+        <div class="rounded-md {{ message.tags }} mt-4">
+            <div class="flex">
+                <div class="ml-3 py-4">{{ message }}</div>
+            </div>
+        </div>
+    {% endfor %}
+{% endif %}
+      <form method="POST"  class="form" action="{% url 'cadastro' %}" >
+        {% csrf_token %}
+        <input type="text" name="username" id="username" placeholder="Username">
+        <input type="password" name="password" id="password" placeholder="Senha">
+        <input type="password" name="confirmar_password" id="confirmar_password" placeholder="Confirme a Senha">
+
+        <div class="conteudo-lembrar">
+          <input type="checkbox" name="lembrar" id="lembrar">
+          <label for="lembrar">Lembrar minha senha</label>
+        </div>
+
+        <button class="conteudo-botao" data-botao-login type="submit">Cadastrar</button>
+      </form>
+
+     
+      <div class="conteudo-criar">
+        <a href="{% url 'login' %}">Login</button>
+
+      </div>
+    </div>
+  </div>
+
+  
+</body>
+
+{% endblock 'body'%}
