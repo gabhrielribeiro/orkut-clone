@@ -13,6 +13,12 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 from pathlib import Path
 import cloudinary
 
+cloudinary.config(
+    cloud_name="y9mk0akl",
+    api_key="919793711517973",
+    api_secret="az0VAnUPz5U-ZdC8JZjBFgC80kE",
+    secure=True,
+)
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
